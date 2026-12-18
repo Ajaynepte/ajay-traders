@@ -1,7 +1,7 @@
 /**
  * Ajay Trader's – Google Sheet sync backend.
  * Paste this whole file into Extensions > Apps Script of your Google Sheet,
- * change SECRET_KEY, then Deploy > New deployment > Web app
+ * 
  *   (Execute as: Me,  Who has access: Anyone).
  */
 const ITEM_COLS = ['id','brand','cat','category','name','size','unit','mrp','rate','code','pack','updatedAt','deleted','ver'];

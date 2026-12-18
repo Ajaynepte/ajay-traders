@@ -29,3 +29,13 @@ If you change the script later: Deploy → Manage deployments → ✎ → New ve
 * Prices come from: Havells Consumer Lighting (1 Oct 2026), REO/EWA revised list, Finolex price list (printed "w.e.f. 1st March 2023" – old, please update).
 * REO wires/cables are "price on request" in the REO list – set your own rate on them.
 * To refresh with a new PDF price list, send it to Claude to regenerate `catalog.json`.
+
+## Build an Android APK (PWABuilder)
+
+1. Turn on GitHub Pages: repo **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**. Wait ~1 minute.
+2. Open https://ajaynepte.github.io/ajay-traders/ in a browser to confirm the app loads.
+3. Go to https://www.pwabuilder.com, paste that URL, press **Start**.
+4. When the report shows manifest + service worker + icons as OK, press **Package for stores → Android**.
+5. Keep the defaults (package ID e.g. `io.github.ajaynepte.ajaytraders`), press **Generate**, and download the zip. It contains the `.apk` (install directly on a phone) and `.aab` (for Play Store), plus the signing key. **Keep the signing key safe.**
+
+The repo already includes the manifest, maskable + standard icons (from the Ajay Trader's logo), screenshots, and the service worker PWABuilder checks for.

@@ -67,6 +67,7 @@ async function init() {
   renderHistory();
   updateSyncChip();
   if (S.set.syncUrl && S.set.syncAuto) scheduleSync(800);
+  const qt = new URLSearchParams(location.search).get('tab'); if (['plumbing', 'electrical', 'estimate', 'all'].includes(qt)) setTab(qt);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 
