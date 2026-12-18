@@ -4,8 +4,6 @@
  * change SECRET_KEY, then Deploy > New deployment > Web app
  *   (Execute as: Me,  Who has access: Anyone).
  */
-const SECRET_KEY = 'CHANGE-ME-to-a-long-random-word';
-
 const ITEM_COLS = ['id','brand','cat','category','name','size','unit','mrp','rate','code','pack','updatedAt','deleted','ver'];
 const EST_COLS  = ['id','no','kind','date','customer','phone','total','updatedAt','deleted','ver','json'];
 
@@ -18,7 +16,6 @@ function doPost(e) {
   lock.waitLock(25000);
   try {
     const req = JSON.parse(e.postData.contents);
-    if (req.key !== SECRET_KEY) return out({ ok: false, error: 'Wrong secret key' });
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const items = sheet(ss, 'Items', ITEM_COLS);
     const ests  = sheet(ss, 'Estimates', EST_COLS);
