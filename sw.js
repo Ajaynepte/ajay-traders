@@ -1,5 +1,5 @@
 /* Offline cache – network first for data, cache fallback so the shop works without internet */
-const V = 'at-v4';
+const V = 'at-v5';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'catalog.json', 'logo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

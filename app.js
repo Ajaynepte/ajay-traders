@@ -13,6 +13,7 @@ const now = () => Date.now();
 const jget = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Storage full – export a backup'); } };
 
+const CATVER = 2;
 const DEFAULT_SET = {
   shopName: "Ajay Traders", shopAddr: 'Railway Station Road, Murud Tq, Dist:-Latur 413510', shopPhone: '', shopGstin: '27AYPPN1727J1ZZ', shopEmail: 'ajaynepte2@gmail.com', shopState: 'Maharashtra, Code : 27', billStart: 1018, shopQr: '',
   shopFooter: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
@@ -55,10 +56,23 @@ async function init() {
   if (!S.set.billStart) S.set.billStart = DEFAULT_SET.billStart;
   S.est = jget(LS.est, []);
   let items = jget(LS.items, null);
+  if (items && S.set.catVer !== CATVER) {
+    // new price list: drop the old built-in catalogue, keep items the user created themselves
+    try {
+      const seed = await (await fetch('catalog.json')).json();
+      const keep = items.filter(i => /^u/.test(i.id));
+      const gone = items.filter(i => !/^u/.test(i.id));
+      const t = now();
+      const tomb = S.set.lastVer ? gone.map(i => ({ id: i.id, brand: i.brand, cat: i.cat, category: i.category, name: i.name, size: i.size, unit: i.unit, mrp: 0, rate: null, code: '', pack: '', deleted: true, updatedAt: t })) : [];
+      items = [...seed.map(i => ({ ...i, rate: i.rate ?? null, updatedAt: 0 })), ...keep, ...tomb];
+      S.set.catVer = CATVER; saveSet(); jset(LS.items, items);
+    } catch (e) { toast('Could not update catalogue'); }
+  }
   if (!items) {
     try {
       const res = await fetch('catalog.json'); const seed = await res.json();
-      items = seed.map(i => ({ ...i, rate: null, updatedAt: 0 }));
+      items = seed.map(i => ({ ...i, rate: i.rate ?? null, updatedAt: 0 }));
+      S.set.catVer = CATVER; saveSet();
     } catch (e) { items = []; toast('Could not load catalogue'); }
     jset(LS.items, items);
   }
@@ -113,7 +127,7 @@ function applyFilter() {
 
 function rowHTML(i) {
   const sp = sellPrice(i), custom = i.rate != null && i.rate !== '';
-  const listCell = hasPrice(i) ? `₹ ${money(i.mrp)}` : '<span class="price na">on request</span>';
+  const listCell = +i.mrp > 0 ? `₹ ${money(i.mrp)}` : hasPrice(i) ? '<span class="price na">—</span>' : '<span class="price na">on request</span>';
   const mine = hasPrice(i) ? `₹ ${money(sp)}<small>${custom ? 'my rate' : (discFor(i.brand) ? '−' + discFor(i.brand) + '% off list' : 'list')}</small>` : '<span class="price na">set rate</span>';
   return `<div class="lrow" data-id="${i.id}">
     <div class="c-name"><div class="iname">${esc(i.name)}</div>
