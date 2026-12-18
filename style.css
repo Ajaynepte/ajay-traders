@@ -107,6 +107,7 @@ table.lines td.q input{width:78px;text-align:right}
 table.lines td.r input{width:96px;text-align:right}
 table.lines td.nm input{min-width:170px}
 table.lines td.sz input{width:120px}
+table.lines td.h input{width:92px}
 table.lines td.u input{width:64px}
 .amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .x{border:0;background:none;color:var(--bad);font-size:18px;cursor:pointer}
@@ -186,17 +187,34 @@ dialog h4{margin:18px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:u
   #printArea{display:block!important}
   @page{size:A4;margin:12mm}
 }
-.pr{font:13px/1.45 system-ui,"Segoe UI",Arial,sans-serif;color:#111}
-.pr .band{background:#0b0b0c;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:4px solid #d6a21e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pr .band img{height:56px}
-.pr .band .sh{text-align:right;font-size:12px;line-height:1.5}
-.pr h2{margin:14px 0 2px;font-size:20px;letter-spacing:.04em}
-.pr .two{display:flex;justify-content:space-between;gap:16px;margin:6px 0 12px}
-.pr table{width:100%;border-collapse:collapse}
-.pr th{background:#0b0b0c;color:#fff;text-align:left;padding:6px 8px;font-size:11px;text-transform:uppercase;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pr td{padding:6px 8px;border-bottom:1px solid #ddd;vertical-align:top}
-.pr .n{text-align:right;white-space:nowrap}
-.pr .tot{margin-left:auto;width:290px;margin-top:10px}
-.pr .tot div{display:flex;justify-content:space-between;padding:3px 0}
-.pr .tot .g{font-size:16px;font-weight:800;border-top:2px solid #0b0b0c;margin-top:4px;padding-top:6px}
-.pr .foot{margin-top:24px;font-size:11.5px;color:#444;border-top:1px solid #ccc;padding-top:8px;display:flex;justify-content:space-between}
+.pr{font:12px/1.3 Arial,Helvetica,sans-serif;color:#000}
+.pr h1{text-align:center;font-size:17px;margin:0 0 4px}
+.pr .box{border:1px solid #000}
+.pr .top{display:flex}
+.pr .top>.l{flex:1.15;padding:3px 5px;border-right:1px solid #000;min-height:72mm}
+.pr .top>.r{flex:1;display:grid;grid-template-columns:1fr 1fr;align-content:start}
+.pr .top .r>div{padding:2px 4px;border-bottom:1px solid #000;border-right:1px solid #000;min-height:11mm;font-size:11px}
+.pr .top .r>div:nth-child(2n){border-right:0}
+.pr .top .r b{display:block;font-size:13px}
+.pr .top .r .full{grid-column:1/3;border-right:0;border-bottom:0;min-height:14mm}
+.pr .sm{font-size:11px}
+.pr table.it{width:100%;border-collapse:collapse;border-top:1px solid #000;height:118mm}
+.pr table.it th{font-weight:400;font-size:11px;padding:3px 3px;border:1px solid #000;border-top:0;text-align:center}
+.pr table.it th:first-child,.pr table.it td:first-child{border-left:0}
+.pr table.it th:last-child,.pr table.it td:last-child{border-right:0}
+.pr table.it td{padding:1px 4px;border-left:1px solid #000;border-right:1px solid #000;vertical-align:top;font-size:11px}
+.pr table.it td.d{font-weight:700;font-size:13px}
+.pr table.it td.q{font-weight:700;font-size:13px;text-align:right;white-space:nowrap}
+.pr table.it td.n{text-align:right;white-space:nowrap}
+.pr table.it td.a{text-align:right;font-weight:700;font-size:13px;white-space:nowrap}
+.pr table.it tr.sp td{padding-top:7px}
+.pr table.it tr.fill{height:100%}
+.pr table.it tr.fill td{padding:0}
+.pr table.it td.tl{text-align:right;font-weight:700;font-style:italic;font-size:13px}
+.pr table.it tr.tot td{border-top:1px solid #000;border-bottom:1px solid #000;font-size:14px;font-weight:700;padding:3px 4px}
+.pr .inw{border:1px solid #000;border-top:0;padding:3px 5px;display:flex;justify-content:space-between}
+.pr .bot{display:flex;border:1px solid #000;border-top:0}
+.pr .bot>.l{flex:1;padding:3px 5px;border-right:1px solid #000}
+.pr .bot>.r{flex:.9;padding:3px 5px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-height:34mm}
+.pr .qr{width:35mm;height:35mm;object-fit:contain;border:1px solid #000;display:block;margin:4px 0 0}
+.pr .cg{text-align:center;margin-top:6px;font-size:12px}

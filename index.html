@@ -69,6 +69,7 @@
           <label>Customer <input id="cName" placeholder="Customer / site name"></label>
           <label>Phone <input id="cPhone" inputmode="tel" placeholder="Mobile"></label>
           <label class="wide">Address <input id="cAddr" placeholder="Address (optional)"></label>
+          <label class="wide">State <input id="cState" placeholder="Maharashtra, Code : 27"></label>
           <label>GSTIN <input id="cGstin" placeholder="(optional)"></label>
         </div>
 
@@ -80,7 +81,7 @@
 
         <div class="lines-wrap">
           <table class="lines" id="lines">
-            <thead><tr><th>#</th><th>Material</th><th>Size</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate ₹</th><th class="num">Amount ₹</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Material</th><th>Size</th><th>HSN</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate ₹</th><th class="num">Amount ₹</th><th></th></tr></thead>
             <tbody></tbody>
           </table>
           <div id="emptyLines" class="empty">No materials added yet. Search above, or press <b>Add</b> on any item in the catalogue.</div>
@@ -175,6 +176,10 @@
       <label class="wide">Address <input name="shopAddr"></label>
       <label>Phone <input name="shopPhone"></label>
       <label>GSTIN <input name="shopGstin"></label>
+      <label>E-mail <input name="shopEmail"></label>
+      <label>State (for CGST/SGST) <input name="shopState"></label>
+      <label>Next bill no. <input name="billStart" type="number" min="1"></label>
+      <label class="wide">Payment QR image (printed as "Scan to pay") <input type="file" id="qrFile" accept="image/*"> <span id="qrState" class="hint"></span></label>
       <label class="wide">Bill footer <input name="shopFooter"></label>
     </div>
     <h4>Trade discount off list price</h4>

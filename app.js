@@ -14,8 +14,8 @@ const jget = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Storage full – export a backup'); } };
 
 const DEFAULT_SET = {
-  shopName: "Ajay Trader's", shopAddr: '', shopPhone: '', shopGstin: '',
-  shopFooter: 'Thank you for your business. Goods once sold will not be taken back.',
+  shopName: "Ajay Traders", shopAddr: 'Railway Station Road, Murud Tq, Dist:-Latur 413510', shopPhone: '', shopGstin: '27AYPPN1727J1ZZ', shopEmail: 'ajaynepte2@gmail.com', shopState: 'Maharashtra, Code : 27', billStart: 1018, shopQr: '',
+  shopFooter: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
   disc: {}, // brand -> % off list
   syncUrl: '', syncKey: '', syncAuto: true, lastVer: 0, lastPush: 0, setUpdated: 0
 };
@@ -50,6 +50,9 @@ function words(n) {
 /* ------------------------------------------------------------------ load */
 async function init() {
   S.set = { ...DEFAULT_SET, ...jget(LS.set, {}) };
+  for (const k of ['shopAddr', 'shopGstin', 'shopEmail', 'shopState', 'shopFooter']) if (!S.set[k] || (k === 'shopFooter' && /^Thank you/.test(S.set[k]))) S.set[k] = DEFAULT_SET[k];
+  if (S.set.shopName === "Ajay Trader's") S.set.shopName = 'Ajay Traders';
+  if (!S.set.billStart) S.set.billStart = DEFAULT_SET.billStart;
   S.est = jget(LS.est, []);
   let items = jget(LS.items, null);
   if (!items) {
@@ -185,12 +188,20 @@ $('#bulkForm').addEventListener('submit', e => {
 
 /* ------------------------------------------------------------------ estimate document */
 function blankDoc(kind = 'estimate') {
-  return { id: uid('d'), kind, no: nextNo(kind), date: new Date().toISOString().slice(0, 10), cust: { name: '', phone: '', addr: '', gstin: '' }, lines: [], discType: 'pct', discVal: 0, gst: 0, notes: '', paid: 0, updatedAt: 0, saved: false };
+  return { id: uid('d'), kind, no: nextNo(kind), date: new Date().toISOString().slice(0, 10), cust: { name: '', phone: '', addr: '', gstin: '', state: '' }, lines: [], discType: 'pct', discVal: 0, gst: 0, notes: '', paid: 0, updatedAt: 0, saved: false };
 }
-function nextNo(kind) {
-  const pre = kind === 'bill' ? 'BILL-' : 'EST-';
+function fyOf(date) {
+  const dt = date ? new Date(date) : new Date(), y = dt.getFullYear(), m = dt.getMonth();
+  const s = m >= 3 ? y : y - 1; return String(s).slice(2) + '/' + String(s + 1).slice(2);
+}
+function nextNo(kind, date) {
+  if (kind === 'bill') {
+    const pre = 'AT-' + fyOf(date) + '-';
+    const max = S.est.filter(d => d.kind === 'bill' && String(d.no).startsWith(pre)).reduce((m, d) => Math.max(m, parseInt(String(d.no).slice(pre.length), 10) || 0), 0);
+    return pre + Math.max(max + 1, +S.set.billStart || 1);
+  }
   const max = S.est.filter(d => d.kind === kind).reduce((m, d) => Math.max(m, parseInt(String(d.no).replace(/\D/g, ''), 10) || 0), 0);
-  return pre + String(max + 1).padStart(4, '0');
+  return 'EST-' + String(max + 1).padStart(4, '0');
 }
 function newDoc(boot) {
   const d = boot ? jget(LS.draft, null) : null;
@@ -202,7 +213,7 @@ function loadDocToForm() {
   document.body.classList.toggle('is-bill', d.kind === 'bill');
   $$('#kindSeg button').forEach(b => b.classList.toggle('on', b.dataset.kind === d.kind));
   $('#docNo').textContent = d.no; $('#docDate').value = d.date;
-  $('#cName').value = d.cust.name; $('#cPhone').value = d.cust.phone; $('#cAddr').value = d.cust.addr; $('#cGstin').value = d.cust.gstin;
+  $('#cName').value = d.cust.name; $('#cPhone').value = d.cust.phone; $('#cAddr').value = d.cust.addr; $('#cGstin').value = d.cust.gstin; $('#cState').value = d.cust.state || '';
   $('#discType').value = d.discType; $('#discVal').value = d.discVal; $('#gstSel').value = String(d.gst); $('#eNotes').value = d.notes; $('#paid').value = d.paid;
   $('#toBill').hidden = d.kind === 'bill';
   renderLines();
@@ -220,6 +231,7 @@ function renderLines() {
     <td>${n + 1}</td>
     <td class="nm"><input data-f="name" value="${esc(l.name)}"></td>
     <td class="sz"><input data-f="size" value="${esc(l.size)}"></td>
+    <td class="h"><input data-f="hsn" value="${esc(l.hsn || '')}"></td>
     <td class="q num"><input data-f="qty" type="number" min="0" step="any" value="${l.qty}"></td>
     <td class="u"><input data-f="unit" value="${esc(l.unit)}"></td>
     <td class="r num"><input data-f="rate" type="number" min="0" step="any" value="${l.rate}"></td>
@@ -239,14 +251,18 @@ function totals() {
 }
 function readForm() {
   const d = S.doc;
-  d.date = $('#docDate').value; d.cust = { name: $('#cName').value.trim(), phone: $('#cPhone').value.trim(), addr: $('#cAddr').value.trim(), gstin: $('#cGstin').value.trim() };
+  d.date = $('#docDate').value; d.cust = { name: $('#cName').value.trim(), phone: $('#cPhone').value.trim(), addr: $('#cAddr').value.trim(), gstin: $('#cGstin').value.trim(), state: $('#cState').value.trim() };
   d.discType = $('#discType').value; d.discVal = +$('#discVal').value || 0; d.gst = +$('#gstSel').value || 0; d.notes = $('#eNotes').value; d.paid = +$('#paid').value || 0;
 }
 function addToDoc(item, qty = 1) {
   const sp = sellPrice(item);
   const ex = S.doc.lines.find(l => l.itemId === item.id && +l.rate === sp);
   if (ex) ex.qty = (+ex.qty || 0) + qty;
-  else S.doc.lines.push({ itemId: item.id, name: item.name, size: item.size, unit: item.unit || 'pc', qty, rate: sp });
+  else {
+    let hsn = item.hsn || '';
+    if (!hsn) for (const d of S.est) { const m = d.lines.find(l => l.itemId === item.id && l.hsn); if (m) { hsn = m.hsn; break; } }
+    S.doc.lines.push({ itemId: item.id, name: item.name, size: item.size, unit: item.unit || 'pc', hsn, qty, rate: sp });
+  }
   renderLines(); toast(`Added: ${item.name} ${item.size || ''}`);
 }
 function updateFab() {
@@ -274,7 +290,7 @@ function renderHistory() {
 }
 function setKind(kind) {
   readForm(); const d = S.doc; if (d.kind === kind) return;
-  if (kind === 'bill') { d.estNo = d.no; d.kind = 'bill'; d.no = nextNo('bill'); }
+  if (kind === 'bill') { d.estNo = d.no; d.kind = 'bill'; d.no = nextNo('bill', d.date); }
   else { d.kind = 'estimate'; d.no = d.estNo || nextNo('estimate'); delete d.estNo; }
   loadDocToForm();
 }
@@ -291,24 +307,44 @@ function taSearch() {
 /* ------------------------------------------------------------------ print / share */
 function printDoc() {
   readForm(); const d = S.doc; if (!d.lines.length) return toast('Add at least one material');
-  const c = calc(d), s = S.set;
+  const c = calc(d), s = S.set, bill = d.kind === 'bill';
+  const unit = u => (!u || /^pc$|^pcs$/i.test(u)) ? 'Nos' : u;
+  const inter = d.cust.state && s.shopState && norm(d.cust.state) !== norm(s.shopState);
+  const half = r2(c.gst / 2), gr = d.gst / (inter ? 1 : 2);
+  const qtyTot = d.lines.reduce((t, l) => t + (+l.qty || 0), 0);
+  const dt = new Date(d.date), mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dated = `${dt.getDate()}-${mon[dt.getMonth()]}-${String(dt.getFullYear()).slice(2)}`;
+  const cells = ['Delivery Note', 'Mode/Terms of Payment', 'Reference No. & Date.', 'Other References', "Buyer's Order No.", 'Dated', 'Dispatch Doc No.', 'Delivery Note Date', 'Dispatched through', 'Destination'];
+  const rows = d.lines.map((l, n) => {
+    const r = +l.rate || 0, inc = r2(r * (1 + (+d.gst || 0) / 100));
+    return `<tr><td class="n">${n + 1}</td><td class="d">${esc(l.name)}${l.size ? ' ' + esc(l.size) : ''}</td><td>${esc(l.hsn || '')}</td><td class="q">${+l.qty} ${esc(unit(l.unit))}</td><td class="n">${d.gst ? money(inc) : ''}</td><td class="n">${money(r)}</td><td>${esc(unit(l.unit))}</td><td class="a">${money(r * l.qty)}</td></tr>`;
+  }).join('');
+  const sumRow = (label, pct, val) => `<tr><td></td><td class="tl">${label}</td><td></td><td></td><td></td><td></td><td class="n">${pct}</td><td class="a">${val}</td></tr>`;
   $('#printArea').innerHTML = `<div class="pr">
-    <div class="band"><img src="logo.png" alt=""><div class="sh"><b>${esc(s.shopName)}</b><br>${esc(s.shopAddr)}<br>${s.shopPhone ? 'Ph: ' + esc(s.shopPhone) : ''}${s.shopGstin ? ' · GSTIN: ' + esc(s.shopGstin) : ''}</div></div>
-    <h2>${d.kind === 'bill' ? 'TAX / FINAL BILL' : 'ESTIMATE / QUOTATION'}</h2>
-    <div class="two"><div><b>To:</b> ${esc(d.cust.name || 'Cash customer')}<br>${esc(d.cust.addr)}${d.cust.phone ? '<br>Ph: ' + esc(d.cust.phone) : ''}${d.cust.gstin ? '<br>GSTIN: ' + esc(d.cust.gstin) : ''}</div>
-      <div style="text-align:right"><b>No:</b> ${esc(d.no)}<br><b>Date:</b> ${esc(d.date.split('-').reverse().join('/'))}${d.estNo ? '<br><span style="color:#666">Ref: ' + esc(d.estNo) + '</span>' : ''}</div></div>
-    <table><thead><tr><th>#</th><th>Description</th><th>Size</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>
-    ${d.lines.map((l, n) => `<tr><td>${n + 1}</td><td>${esc(l.name)}</td><td>${esc(l.size)}</td><td class="n">${+l.qty}</td><td>${esc(l.unit)}</td><td class="n">${money(l.rate)}</td><td class="n">${money(l.qty * l.rate)}</td></tr>`).join('')}
+    <h1>${bill ? 'Tax Invoice' : 'Estimate / Quotation'}</h1>
+    <div class="box top"><div class="l">
+      <b style="font-size:13px">${esc(s.shopName)}</b><div class="sm">${esc(s.shopAddr)}</div>
+      ${s.shopGstin ? `<div>GSTIN/UIN: ${esc(s.shopGstin)}</div>` : ''}${s.shopState ? `<div>State Name : ${esc(s.shopState)}</div>` : ''}${s.shopEmail ? `<div>E-Mail : ${esc(s.shopEmail)}</div>` : ''}${s.shopPhone ? `<div>Ph : ${esc(s.shopPhone)}</div>` : ''}
+      <div style="border-top:1px solid #000;margin:3px -5px 0;padding:2px 5px 0">Buyer (Bill to)<br><b style="font-size:13px">${esc(d.cust.name || 'Cash Customer')}</b>
+      ${d.cust.addr ? `<div>${esc(d.cust.addr)}</div>` : ''}${d.cust.phone ? `<div>Ph: ${esc(d.cust.phone)}</div>` : ''}${d.cust.gstin ? `<div>GSTIN/UIN: ${esc(d.cust.gstin)}</div>` : ''}${d.cust.state ? `<div class="sm">State Name : ${esc(d.cust.state)}</div>` : ''}</div>
+    </div><div class="r">
+      <div>${bill ? 'Invoice No.' : 'Estimate No.'}<b>${esc(d.no)}</b></div><div>Dated<b>${dated}</b></div>
+      ${cells.map(t => `<div>${t}</div>`).join('')}
+      <div class="full">Terms of Delivery${d.notes ? `<br>${esc(d.notes).replace(/\n/g, '<br>')}` : ''}</div>
+    </div></div>
+    <table class="it"><thead><tr><th style="width:6mm">Sl<br>No.</th><th>Description of Goods</th><th style="width:21mm">HSN/SAC</th><th style="width:19mm">Quantity</th><th style="width:19mm">Rate<br><small>(Incl. of Tax)</small></th><th style="width:19mm">Rate</th><th style="width:10mm">per</th><th style="width:24mm">Amount</th></tr></thead><tbody>
+    ${rows}
+    <tr class="sp"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n" style="border-top:1px solid #000;font-size:13px">${money(c.sub)}</td></tr>
+    ${c.disc ? sumRow('Less: Discount', '', '− ' + money(c.disc)) : ''}
+    ${d.gst ? (inter ? sumRow('IGST', gr + ' %', money(c.gst)) : sumRow('CGST', gr + ' %', money(half)) + sumRow('SGST', gr + ' %', money(r2(c.gst - half)))) : ''}
+    ${c.round ? sumRow('R/O', '', (c.round < 0 ? '-' : '') + money(Math.abs(c.round))) : ''}
+    <tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr class="tot"><td></td><td style="text-align:right;font-weight:400;font-size:12px">Total</td><td></td><td class="q">${qtyTot} ${d.lines.length && new Set(d.lines.map(l => unit(l.unit))).size === 1 ? esc(unit(d.lines[0].unit)) : ''}</td><td></td><td></td><td></td><td class="a">₹ ${money(c.grand)}</td></tr>
     </tbody></table>
-    <div class="tot"><div><span>Subtotal</span><span>${money(c.sub)}</span></div>
-      ${c.disc ? `<div><span>Discount</span><span>− ${money(c.disc)}</span></div>` : ''}
-      ${d.gst ? `<div><span>GST ${d.gst}%</span><span>${money(c.gst)}</span></div>` : ''}
-      ${c.round ? `<div><span>Round off</span><span>${c.round > 0 ? '+' : '−'} ${money(Math.abs(c.round))}</span></div>` : ''}
-      <div class="g"><span>Grand Total</span><span>₹ ${money(c.grand)}</span></div>
-      ${d.kind === 'bill' && d.paid ? `<div><span>Received</span><span>${money(d.paid)}</span></div><div><b>Balance due</b><b>${money(c.bal)}</b></div>` : ''}</div>
-    <p style="margin:8px 0 0"><b>Amount in words:</b> Rupees ${words(c.grand)} Only</p>
-    ${d.notes ? `<p><b>Notes:</b> ${esc(d.notes).replace(/\n/g, '<br>')}</p>` : ''}
-    <div class="foot"><span>${esc(s.shopFooter)}</span><span>${d.kind === 'estimate' ? 'This is an estimate, not a tax invoice.' : 'Authorised signatory'}</span></div></div>`;
+    <div class="inw"><div><small>Amount Chargeable (in words)</small><br><b style="font-size:13px">INR ${words(c.grand)} Only</b>${bill && d.paid ? `<br><small>Received: ₹ ${money(d.paid)} &nbsp; Balance due: <b>₹ ${money(c.bal)}</b></small>` : ''}</div><i>E. &amp; O.E</i></div>
+    <div class="bot"><div class="l">${s.shopQr ? `<img class="qr" src="${s.shopQr}" alt=""><div class="sm" style="margin-left:2px">Scan to pay</div>` : ''}<div class="sm" style="margin-top:6px"><u>Declaration</u><br>${esc(s.shopFooter)}</div></div>
+      <div class="r"><b>for ${esc(s.shopName)}</b><span class="sm">Authorised Signatory</span></div></div>
+    <div class="cg">${bill ? 'This is a Computer Generated Invoice' : 'This is an estimate, not a tax invoice'}</div></div>`;
   const t = document.title; document.title = `${d.no} ${d.cust.name || ''}`.trim();
   setTimeout(() => { window.print(); document.title = t; }, 60);
 }
@@ -326,7 +362,8 @@ function shareWA() {
 /* ------------------------------------------------------------------ settings / backup */
 function openSettings() {
   const f = $('#setForm').elements, s = S.set;
-  for (const k of ['shopName', 'shopAddr', 'shopPhone', 'shopGstin', 'shopFooter', 'syncUrl', 'syncKey']) f[k].value = s[k] || '';
+  for (const k of ['shopName', 'shopAddr', 'shopPhone', 'shopGstin', 'shopEmail', 'shopState', 'billStart', 'shopFooter', 'syncUrl', 'syncKey']) f[k].value = s[k] || '';
+  $('#qrState').textContent = s.shopQr ? '✓ saved' : 'none';
   f.syncAuto.checked = !!s.syncAuto;
   const brands = [...new Set(S.items.filter(i => !i.deleted).map(i => i.brand))].sort();
   $('#discGrid').innerHTML = brands.map(b => `<label>${esc(b)} – discount % <input type="number" step="any" min="0" max="90" data-brand="${esc(b)}" value="${s.disc?.[b] || 0}"></label>`).join('');
@@ -334,7 +371,8 @@ function openSettings() {
 }
 $('#setForm').addEventListener('submit', () => {
   const f = $('#setForm').elements, s = S.set;
-  for (const k of ['shopName', 'shopAddr', 'shopPhone', 'shopGstin', 'shopFooter', 'syncUrl', 'syncKey']) s[k] = f[k].value.trim();
+  for (const k of ['shopName', 'shopAddr', 'shopPhone', 'shopGstin', 'shopEmail', 'shopState', 'billStart', 'shopFooter', 'syncUrl', 'syncKey']) s[k] = f[k].value.trim();
+  s.billStart = +s.billStart || DEFAULT_SET.billStart;
   s.syncAuto = f.syncAuto.checked; s.disc = {};
   $$('#discGrid input').forEach(i => { if (+i.value) s.disc[i.dataset.brand] = +i.value; });
   s.setUpdated = now(); saveSet(); render(); updateSyncChip(); scheduleSync(); toast('Settings saved');
@@ -389,7 +427,7 @@ async function sync(opts = {}) {
   const t0 = now();
   const items = (opts.all ? S.items : S.items.filter(i => i.updatedAt > s.lastPush)).map(({ _s, ...r }) => r);
   const estimates = opts.all ? S.est : S.est.filter(d => d.updatedAt > s.lastPush);
-  const body = { key: s.syncKey, action: 'sync', since: s.lastVer || 0, items, estimates, settings: { disc: s.disc, shopName: s.shopName, shopAddr: s.shopAddr, shopPhone: s.shopPhone, shopGstin: s.shopGstin, shopFooter: s.shopFooter, updatedAt: s.setUpdated || 0 } };
+  const body = { key: s.syncKey, action: 'sync', since: s.lastVer || 0, items, estimates, settings: { disc: s.disc, shopName: s.shopName, shopAddr: s.shopAddr, shopPhone: s.shopPhone, shopGstin: s.shopGstin, shopEmail: s.shopEmail, shopState: s.shopState, billStart: s.billStart, shopFooter: s.shopFooter, updatedAt: s.setUpdated || 0 } };
   try {
     const res = await fetch(s.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
     const j = await res.json();
@@ -445,8 +483,13 @@ function bindUI() {
   $('#list').ondblclick = e => { const r = e.target.closest('.lrow'); if (r) openItem(r.dataset.id); };
 
   // estimate
+  $('#qrFile').onchange = e => {
+    const fl = e.target.files[0]; if (!fl) return; const im = new Image();
+    im.onload = () => { const k = Math.min(1, 400 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = im.width * k; cv.height = im.height * k; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); S.set.shopQr = cv.toDataURL('image/png'); saveSet(); $('#qrState').textContent = '✓ saved'; };
+    im.src = URL.createObjectURL(fl);
+  };
   $$('#kindSeg button').forEach(b => b.onclick = () => setKind(b.dataset.kind));
-  ['#docDate', '#cName', '#cPhone', '#cAddr', '#cGstin', '#discType', '#discVal', '#gstSel', '#eNotes', '#paid'].forEach(s => $(s).addEventListener('input', () => { readForm(); totals(); }));
+  ['#docDate', '#cName', '#cPhone', '#cAddr', '#cGstin', '#cState', '#discType', '#discVal', '#gstSel', '#eNotes', '#paid'].forEach(s => $(s).addEventListener('input', () => { readForm(); totals(); }));
   $('#lines tbody').addEventListener('input', e => {
     const tr = e.target.closest('tr'), n = +tr.dataset.n, f = e.target.dataset.f, l = S.doc.lines[n];
     l[f] = (f === 'qty' || f === 'rate') ? e.target.value : e.target.value;
