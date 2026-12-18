@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ajay Trader's – Price List &amp; Billing</title>
+<meta name="description" content="Plumbing and electrical material price list, estimates and bills for Ajay Trader's.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <img class="logo" src="logo.png" alt="Ajay Trader's – Quality · Trust · Service">
+    <div class="top-actions">
+      <button id="syncBtn" class="chip sync off" title="Sync with Google Sheet"><span class="dot"></span><span id="syncLabel">Not synced</span></button>
+      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button class="tab active" data-tab="all" role="tab">All Materials</button>
+    <button class="tab" data-tab="plumbing" role="tab">Plumbing</button>
+    <button class="tab" data-tab="electrical" role="tab">Electrical</button>
+    <button class="tab tab-est" data-tab="estimate" role="tab">Estimate / Bill <span class="badge" id="estBadge">0</span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ CATALOGUE ============ -->
+  <section id="view-catalog" class="view">
+    <div class="toolbar">
+      <div class="search">
+        <input id="q" type="search" placeholder="Search item, size, code…  e.g. elbow 3/4  or  12 W" autocomplete="off">
+      </div>
+      <select id="fBrand" aria-label="Brand"></select>
+      <select id="fCat" aria-label="Category"></select>
+      <select id="fSort" aria-label="Sort">
+        <option value="name">Sort: Name</option>
+        <option value="plow">Price: Low → High</option>
+        <option value="phigh">Price: High → Low</option>
+        <option value="recent">Recently edited</option>
+      </select>
+      <button id="addItemBtn" class="btn gold">+ Add item</button>
+      <button id="bulkBtn" class="btn ghost" title="Change prices of all items currently shown">Bulk price update</button>
+    </div>
+    <div class="meta"><span id="count"></span><label class="inline"><input type="checkbox" id="onlyEdited"> only items I edited</label></div>
+    <div id="list" class="list"></div>
+    <div class="more"><button id="moreBtn" class="btn ghost" hidden>Show more</button></div>
+  </section>
+
+  <!-- ============ ESTIMATE ============ -->
+  <section id="view-estimate" class="view" hidden>
+    <div class="est-grid">
+      <div class="est-main card">
+        <div class="est-head">
+          <div class="seg" id="kindSeg">
+            <button data-kind="estimate" class="on">Estimate</button>
+            <button data-kind="bill">Final Bill</button>
+          </div>
+          <div class="docno"><span id="docNo">EST-0001</span></div>
+          <input type="date" id="docDate" aria-label="Date">
+        </div>
+
+        <div class="cust">
+          <label>Customer <input id="cName" placeholder="Customer / site name"></label>
+          <label>Phone <input id="cPhone" inputmode="tel" placeholder="Mobile"></label>
+          <label class="wide">Address <input id="cAddr" placeholder="Address (optional)"></label>
+          <label>GSTIN <input id="cGstin" placeholder="(optional)"></label>
+        </div>
+
+        <div class="adder">
+          <input id="eq" type="search" placeholder="＋ Search catalogue to add material…" autocomplete="off">
+          <button id="addCustom" class="btn ghost">+ Custom line</button>
+          <div id="eqResults" class="typeahead" hidden></div>
+        </div>
+
+        <div class="lines-wrap">
+          <table class="lines" id="lines">
+            <thead><tr><th>#</th><th>Material</th><th>Size</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate ₹</th><th class="num">Amount ₹</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="emptyLines" class="empty">No materials added yet. Search above, or press <b>Add</b> on any item in the catalogue.</div>
+        </div>
+
+        <div class="totals">
+          <div class="notes"><label>Notes / terms <textarea id="eNotes" rows="3" placeholder="e.g. Rates valid 7 days. Delivery extra."></textarea></label></div>
+          <div class="sum">
+            <div class="row"><span>Subtotal</span><b id="tSub">0.00</b></div>
+            <div class="row"><span>Discount
+              <select id="discType"><option value="pct">%</option><option value="amt">₹</option></select>
+              <input id="discVal" type="number" min="0" step="any" value="0"></span><b id="tDisc">0.00</b></div>
+            <div class="row"><span>GST %
+              <select id="gstSel"><option value="0">None</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></span><b id="tGst">0.00</b></div>
+            <div class="row"><span>Round off</span><b id="tRound">0.00</b></div>
+            <div class="row grand"><span>Grand total</span><b id="tGrand">₹ 0.00</b></div>
+            <div class="words" id="tWords"></div>
+            <div class="row bill-only"><span>Amount received ₹ <input id="paid" type="number" min="0" step="any" value="0"></span><b id="tBal">Balance 0.00</b></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="saveDoc" class="btn gold">Save</button>
+          <button id="toBill" class="btn dark">Convert to Final Bill</button>
+          <button id="printDoc" class="btn ghost">Print / PDF</button>
+          <button id="waDoc" class="btn ghost">WhatsApp</button>
+          <button id="newDoc" class="btn ghost">New</button>
+        </div>
+      </div>
+
+      <aside class="est-side card">
+        <div class="side-head"><h3>Saved documents</h3>
+          <select id="hFilter"><option value="all">All</option><option value="estimate">Estimates</option><option value="bill">Bills</option></select></div>
+        <input id="hSearch" type="search" placeholder="Search customer / number">
+        <div id="history" class="history"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- floating estimate shortcut -->
+<button id="fab" class="fab" hidden><span id="fabCount">0</span> items · <b id="fabTotal">₹0</b> <span class="go">Open estimate →</span></button>
+
+<!-- ============ DIALOGS ============ -->
+<dialog id="itemDlg">
+  <form method="dialog" id="itemForm">
+    <h3 id="itemTitle">Edit item</h3>
+    <div class="form-grid">
+      <label class="wide">Item name <input name="name" required></label>
+      <label>Type <select name="cat"><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option></select></label>
+      <label>Brand <input name="brand" list="brandList" required></label>
+      <label class="wide">Category <input name="category" list="catList" required></label>
+      <label>Size / rating <input name="size" placeholder='e.g. 3/4" (20 mm), 12 W, 2.5 sq mm'></label>
+      <label>Unit <input name="unit" list="unitList" value="pc"></label>
+      <label>List price ₹ (MRP) <input name="mrp" type="number" step="any" min="0" required></label>
+      <label>My selling rate ₹ <input name="rate" type="number" step="any" min="0" placeholder="blank = auto"></label>
+      <label>Item code <input name="code"></label>
+      <label>Pack qty <input name="pack"></label>
+    </div>
+    <p class="hint" id="rateHint"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="itemDelete">Delete</button>
+      <span class="grow"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn gold">Save</button>
+    </div>
+  </form>
+  <datalist id="brandList"></datalist><datalist id="catList"></datalist>
+  <datalist id="unitList"><option>pc</option><option>mtr</option><option>pipe</option><option>coil</option><option>box</option><option>kg</option><option>set</option></datalist>
+</dialog>
+
+<dialog id="bulkDlg">
+  <form method="dialog" id="bulkForm">
+    <h3>Bulk price update</h3>
+    <p class="hint" id="bulkInfo"></p>
+    <div class="form-grid">
+      <label>Change by % <input name="pct" type="number" step="any" placeholder="e.g. 5 or -3" required></label>
+      <label>Apply to <select name="what"><option value="mrp">List price</option><option value="rate">My rate (only items with a set rate)</option><option value="both">Both</option></select></label>
+    </div>
+    <div class="dlg-actions"><span class="grow"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn gold">Apply</button></div>
+  </form>
+</dialog>
+
+<dialog id="settingsDlg">
+  <form method="dialog" id="setForm">
+    <h3>Settings</h3>
+    <h4>Shop details (printed on bills)</h4>
+    <div class="form-grid">
+      <label class="wide">Shop name <input name="shopName"></label>
+      <label class="wide">Address <input name="shopAddr"></label>
+      <label>Phone <input name="shopPhone"></label>
+      <label>GSTIN <input name="shopGstin"></label>
+      <label class="wide">Bill footer <input name="shopFooter"></label>
+    </div>
+    <h4>Trade discount off list price</h4>
+    <p class="hint">Your selling rate = list price − this %, unless you set a rate on an item.</p>
+    <div class="form-grid" id="discGrid"></div>
+    <h4>Google Sheet sync</h4>
+    <div class="form-grid">
+      <label class="wide">Web app URL <input name="syncUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label>Secret key <input name="syncKey" placeholder="same key as in the script"></label>
+      <label class="check"><input type="checkbox" name="syncAuto" checked> Sync automatically</label>
+    </div>
+    <div class="row-btns">
+      <button type="button" class="btn ghost" id="testSync">Sync now</button>
+      <button type="button" class="btn ghost" id="pushAll">Upload full catalogue to Sheet</button>
+    </div>
+    <h4>Data</h4>
+    <div class="row-btns">
+      <button type="button" class="btn ghost" id="exportBtn">Export backup (JSON)</button>
+      <button type="button" class="btn ghost" id="importBtn">Import backup</button>
+      <button type="button" class="btn danger" id="resetBtn">Reset my edits</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+    <div class="dlg-actions"><span class="grow"></span>
+      <button type="button" class="btn ghost" data-close>Close</button>
+      <button type="submit" class="btn gold">Save settings</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<div id="printArea" aria-hidden="true"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
