@@ -59,7 +59,8 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 
 function sheet(ss, name, cols) {
   let sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1); sh.getRange(1,1,1,cols.length).setFontWeight('bold').setBackground('#0b0b0c').setFontColor('#d6a21e'); }
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1); sh.getRange(1,1,1,cols.length).setFontWeight('bold').setBackground('#0b0b0c').setFontColor('#d6a21e');
+    if (name === 'Items') [5,6,10,11].forEach(c => sh.getRange(1,c,sh.getMaxRows(),1).setNumberFormat('@')); } // keep sizes like 3/4 as text, not dates
   return sh;
 }
 
